@@ -275,3 +275,16 @@ paste output of the test-pod curl command
 - Kind does not use Docker Desktop images directly, so I load them with `kind load docker-image`.
 - Service ports are named `http`, which Istio needs to detect the protocol.
 - `mtls.strict` in `values.yaml` turns the STRICT policy on or off, so I can test both cases.
+## Approach
+
+1. I started a local Kubernetes cluster with Kind, because it is light and runs inside Docker Desktop.
+2. I turned the two Week 1 services into Kubernetes Deployments and Services, and packed them in one Helm chart so image, replicas, ports and the mTLS switch can be changed from `values.yaml`.
+3. I installed Istio with its two Helm charts (`istio-base` and `istiod`). The base chart adds the Istio resource types (CRDs), and `istiod` is the control plane.
+4. I labeled the `demo` namespace with `istio-injection=enabled`, so every pod there gets an Envoy sidecar automatically. This is why the pods show `2/2`.
+5. I added a `PeerAuthentication` with mode `STRICT`, so only traffic with mTLS is accepted in the namespace.
+6. To prove it works, I called the backend from a pod in the `default` namespace, which has no sidecar. The connection was reset. The frontend, which has a sidecar, still reaches the backend.
+
+## Problems I faced
+
+- Installing the Helm chart first failed with `no matches for kind PeerAuthentication`, because Istio was not installed yet. Installing Istio first fixed it.
+- Docker Desktop was not running when I first created the Kind cluster, so I started it and created the cluster again.
