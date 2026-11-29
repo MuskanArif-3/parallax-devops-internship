@@ -3,7 +3,7 @@
 This repo has my work for the 6-week DevOps internship.
 I use one repo for all weeks and update this README every week.
 
-**Current progress:** Week 1 - Microservices and Containerization 
+**Current progress:** Week 1 ✅ | Week 2 (Helm, Istio, mTLS)
 
 ---
 
@@ -32,6 +32,8 @@ flowchart LR
 ├── services/
 │   ├── frontend/    # app/main.py, Dockerfile, requirements.txt, .dockerignore
 │   └── backend/     # app/main.py, Dockerfile, requirements.txt, .dockerignore
+├── helm/
+│   └── microservices/
 └── README.md
 ```
 
@@ -43,6 +45,8 @@ flowchart LR
 | kubectl | Client Version: v1.36.1 (Kustomize v5.8.1) |
 | Helm | v4.3.2+g8346aaa |
 | Terraform | Terraform v1.17.2 on windows_amd64 |
+| Kind | paste output of `kind version` |
+| Istio | paste output of `helm list -n istio-system` |
 
 ## Endpoints
 
@@ -127,3 +131,147 @@ microservices/frontend:1.0.0    200MB (content size 48.5MB)
 - `/health` has no dependencies, so it can be used for Kubernetes probes later.
 - My first backend build failed because of a pip download timeout (slow internet). I fixed it by pinning package versions and adding `--default-timeout=100 --retries=5` to the pip command in the Dockerfile.
 - Next week: Kubernetes (Minikube/Kind), Helm chart and Istio mTLS.
+
+---
+
+# Week 2: Helm, Service Mesh and mTLS
+
+## What I built
+
+- A local Kubernetes cluster using Kind
+- A Helm chart in `helm/microservices` for the frontend and backend
+- Istio installed with Helm, with automatic sidecar injection on the `demo` namespace
+- Strict mTLS between frontend and backend using a `PeerAuthentication` resource
+- A test from a pod without a sidecar, which is blocked
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[kubectl port-forward] --> F
+    subgraph demo namespace - sidecar injection on
+      F[frontend pod + envoy] -->|mTLS| B[backend pod + envoy]
+    end
+    X[test pod, no sidecar<br/>default namespace] -.->|plain HTTP blocked| B
+```
+
+## Helm chart values
+
+| Value | Meaning | Default |
+|-------|---------|---------|
+| `backend.image` | backend image | `microservices/backend:1.0.0` |
+| `backend.replicas` | number of backend pods | `1` |
+| `backend.port` | backend port | `8000` |
+| `frontend.image` | frontend image | `microservices/frontend:1.0.0` |
+| `frontend.replicas` | number of frontend pods | `1` |
+| `frontend.port` | frontend port | `8080` |
+| `frontend.backendUrl` | address the frontend uses for the backend | `http://backend:8000` |
+| `mtls.strict` | create the STRICT PeerAuthentication | `true` |
+
+## Steps to reproduce (PowerShell)
+
+Docker Desktop must be running with at least 6 GB memory.
+
+**1. Create the cluster and load the images**
+
+```powershell
+kind create cluster --name devops
+kubectl get nodes
+kind load docker-image microservices/backend:1.0.0 --name devops
+kind load docker-image microservices/frontend:1.0.0 --name devops
+```
+
+**2. Install Istio with Helm**
+
+```powershell
+helm repo add istio https://istio-release.storage.googleapis.com/charts
+helm repo update
+kubectl create namespace istio-system
+helm install istio-base istio/base -n istio-system --set defaultRevision=default
+helm install istiod istio/istiod -n istio-system --wait
+kubectl get pods -n istio-system
+```
+
+**3. Create the app namespace with sidecar injection**
+
+```powershell
+kubectl create namespace demo
+kubectl label namespace demo istio-injection=enabled
+kubectl get namespace demo --show-labels
+```
+
+**4. Install the Helm chart**
+
+```powershell
+helm lint helm/microservices
+helm install microservices helm/microservices -n demo
+kubectl get pods -n demo
+```
+
+Each pod should show `2/2` (app container + Envoy sidecar).
+
+**5. Check that frontend can reach backend**
+
+```powershell
+kubectl port-forward -n demo svc/frontend 8080:8080
+```
+
+In another terminal:
+
+```powershell
+curl.exe localhost:8080
+```
+
+**6. Check strict mTLS**
+
+```powershell
+kubectl get peerauthentication -n demo
+kubectl run test-pod --rm -it --image=curlimages/curl -n default --restart=Never -- curl -sv --max-time 5 http://backend.demo.svc.cluster.local:8000/health
+```
+
+The test pod is in the `default` namespace, which has no sidecar. It sends plain HTTP, so the backend sidecar refuses it.
+
+## Test results
+
+Cluster:
+
+```text
+paste output of: kubectl get nodes
+```
+
+Istio:
+
+```text
+paste output of: kubectl get pods -n istio-system
+```
+
+App pods (2/2 means sidecar is injected):
+
+```text
+paste output of: kubectl get pods -n demo
+```
+
+Frontend to backend (allowed):
+
+```text
+paste output of: curl.exe localhost:8080
+```
+
+Mesh status:
+
+```text
+paste output of: kubectl get peerauthentication -n demo
+paste output of: helm list -A
+```
+
+Un-injected pod (blocked):
+
+```text
+paste output of the test-pod curl command
+```
+
+## Notes
+
+- Kind does not use Docker Desktop images directly, so I load them with `kind load docker-image`.
+- Service ports are named `http`, which Istio needs to detect the protocol.
+- `mtls.strict` in `values.yaml` turns the STRICT policy on or off, so I can test both cases.
