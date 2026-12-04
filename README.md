@@ -1,9 +1,9 @@
-# Parallax Labs DevOps Internship (Track B)
+﻿# Parallax Labs DevOps Internship (Track B)
 
 This repo has my work for the 6-week DevOps internship.
 I use one repo for all weeks and update this README every week.
 
-**Current progress:** Week 1 ✅ | Week 2 (Helm, Istio, mTLS)
+**Current progress:** Week 1 âœ… | Week 2 âœ… | Week 3 (Kong, CI)
 
 ---
 
@@ -29,12 +29,15 @@ flowchart LR
 
 ```
 .
-├── services/
-│   ├── frontend/    # app/main.py, Dockerfile, requirements.txt, .dockerignore
-│   └── backend/     # app/main.py, Dockerfile, requirements.txt, .dockerignore
-├── helm/
-│   └── microservices/
-└── README.md
+â”œâ”€â”€ services/
+â”‚   â”œâ”€â”€ frontend/    # app/main.py, Dockerfile, requirements.txt, .dockerignore
+â”‚   â””â”€â”€ backend/     # app/main.py, Dockerfile, requirements.txt, .dockerignore
+â”œâ”€â”€ helm/
+â”‚   â””â”€â”€ microservices/
+â”œâ”€â”€ kong/
+â”œâ”€â”€ .github/workflows/ci.yml
+â”œâ”€â”€ requirements-dev.txt
+â””â”€â”€ README.md
 ```
 
 ## Tool versions
@@ -288,3 +291,143 @@ paste output of the test-pod curl command
 
 - Installing the Helm chart first failed with `no matches for kind PeerAuthentication`, because Istio was not installed yet. Installing Istio first fixed it.
 - Docker Desktop was not running when I first created the Kind cluster, so I started it and created the cluster again.
+
+---
+
+# Week 3: Kong Gateway and CI Pipeline
+
+## What I built
+
+- Kong API Gateway installed with Helm in the `kong` namespace, inside the Istio mesh
+- An Ingress that sends traffic from Kong to the frontend
+- API key authentication on the route (header `apikey`)
+- Rate limiting of 5 requests per minute
+- A GitHub Actions workflow that lints, tests, builds and pushes both Docker images
+- Images tagged with the Git commit SHA and `latest`, pushed to GitHub Container Registry (ghcr.io)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    C[curl with apikey] --> K[Kong gateway<br/>key-auth + rate-limit]
+    subgraph kong namespace
+      K
+    end
+    subgraph demo namespace
+      F[frontend + envoy] -->|mTLS| B[backend + envoy]
+    end
+    K -->|mTLS| F
+```
+
+```mermaid
+flowchart LR
+    P[git push to main] --> T[lint and tests]
+    T --> D[docker build]
+    D --> R[ghcr.io image tagged with commit SHA]
+```
+
+## Gateway settings
+
+| Setting | Value |
+|---------|-------|
+| Ingress class | `kong` |
+| Route | `/` goes to service `frontend` on port 8080 |
+| Auth | key-auth, header name `apikey` |
+| Demo API key | `parallax-demo-key` (demo only, not a real secret) |
+| Rate limit | 5 requests per minute, `policy: local` |
+
+I put the `kong` namespace in the mesh (`istio-injection=enabled`). The `demo` namespace has strict mTLS, so a gateway without a sidecar would be rejected.
+
+## Steps to reproduce (PowerShell)
+
+The Kind cluster, Istio and the Helm chart from Week 2 must be running.
+
+**1. Install Kong with Helm**
+
+```powershell
+helm repo add kong https://charts.konghq.com
+helm repo update
+kubectl create namespace kong
+kubectl label namespace kong istio-injection=enabled
+helm install kong kong/ingress -n kong -f helm/kong-values.yaml --wait --timeout 10m
+kubectl get pods -n kong
+```
+
+**2. Apply the route, plugins and API key**
+
+```powershell
+kubectl apply -f kong/ -n demo
+kubectl get ingress -n demo
+kubectl get kongplugin -n demo
+kubectl get kongconsumer -n demo
+```
+
+**3. Test the gateway**
+
+```powershell
+kubectl port-forward -n kong svc/kong-gateway-proxy 8000:80
+```
+
+In another terminal:
+
+```powershell
+curl.exe -i localhost:8000/
+curl.exe -i -H "apikey: parallax-demo-key" localhost:8000/
+```
+
+**4. Test rate limiting** (wait one minute first)
+
+```powershell
+1..7 | ForEach-Object { curl.exe -s -o NUL -w "%{http_code}`n" -H "apikey: parallax-demo-key" localhost:8000/ }
+```
+
+The first requests return `200`, and after 5 in one minute the rest return `429`.
+
+**5. CI pipeline**
+
+Push to `main`, then open the Actions tab on GitHub. The `test` jobs run for backend and frontend, and then the `build` jobs push the images. The images are listed under Packages on the GitHub profile.
+
+## Test results
+
+Kong pods:
+
+```text
+paste output of: kubectl get pods -n kong
+```
+
+Route, plugins and consumer:
+
+```text
+paste output of: kubectl get ingress -n demo and kubectl get kongplugin -n demo and kubectl get kongconsumer -n demo
+```
+
+Without API key (blocked):
+
+```text
+paste output of: curl.exe -i localhost:8000/
+```
+
+With API key (allowed):
+
+```text
+paste output of: curl.exe -i -H "apikey: parallax-demo-key" localhost:8000/
+```
+
+Rate limiting:
+
+```text
+paste output of the rate limit loop
+```
+
+CI run and images:
+
+```text
+paste the link of the successful Actions run and the image tags from Packages
+```
+
+## Approach
+
+1. I installed Kong with Helm as the single entry point and kept it inside the mesh, so traffic from Kong to the frontend still uses mTLS.
+2. I used a standard Kubernetes Ingress for the route, and Kong plugins (`key-auth`, `rate-limiting`) attached to it with an annotation.
+3. I wrote a small workflow with two jobs. The first one lints with flake8 and runs pytest for each service. The second one builds and pushes the images only after the tests pass and only on a push to `main`.
+4. Every image gets two tags: the full commit SHA, so each build can be traced back to its code, and `latest`.

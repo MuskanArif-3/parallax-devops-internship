@@ -4,6 +4,8 @@ metadata:
   name: frontend
   labels:
     app: frontend
+  annotations:
+    ingress.kubernetes.io/service-upstream: "true"
 spec:
   selector:
     app: frontend
