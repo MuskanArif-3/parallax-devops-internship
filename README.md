@@ -431,3 +431,7 @@ paste the link of the successful Actions run and the image tags from Packages
 2. I used a standard Kubernetes Ingress for the route, and Kong plugins (`key-auth`, `rate-limiting`) attached to it with an annotation.
 3. I wrote a small workflow with two jobs. The first one lints with flake8 and runs pytest for each service. The second one builds and pushes the images only after the tests pass and only on a push to `main`.
 4. Every image gets two tags: the full commit SHA, so each build can be traced back to its code, and `latest`.
+5. Kong runs inside the mesh (sidecar injected, pods 2/2) and routes with
+   `service-upstream: true` (Service annotation) and `preserve-host: false`
+   (Ingress annotation), so the Istio sidecar matches the request to the
+   frontend service and applies mTLS under STRICT mode.
