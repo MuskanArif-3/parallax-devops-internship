@@ -1,6 +1,6 @@
 backend:
   image: microservices/backend:1.0.0
-  replicas: 1
+  replicas: 3
   port: 8000
 
 frontend:
