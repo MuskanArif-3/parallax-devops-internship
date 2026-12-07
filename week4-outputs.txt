@@ -1,13 +1,21 @@
 ﻿== kubectl get pods -n argocd ==
-NAME                                                READY   STATUS            RESTARTS   AGE
-argocd-application-controller-0                     1/1     Running           0          9m57s
-argocd-applicationset-controller-84955b6657-fhz5v   1/1     Running           0          10m
-argocd-dex-server-867b98c584-kb6mz                  0/1     PodInitializing   0          10m
-argocd-notifications-controller-67868999-c8774      1/1     Running           0          10m
-argocd-redis-7b9f7b78dd-whsn6                       0/1     PodInitializing   0          10m
-argocd-repo-server-867cf7b956-7vmq6                 0/1     PodInitializing   0          10m
-argocd-server-854cd5596c-rrd4r                      1/1     Running           0          10m
+NAME                                                READY   STATUS    RESTARTS   AGE
+argocd-application-controller-0                     1/1     Running   0          21m
+argocd-applicationset-controller-84955b6657-fhz5v   1/1     Running   0          21m
+argocd-dex-server-867b98c584-kb6mz                  1/1     Running   0          21m
+argocd-notifications-controller-67868999-c8774      1/1     Running   0          21m
+argocd-redis-7b9f7b78dd-whsn6                       1/1     Running   0          21m
+argocd-repo-server-867cf7b956-7vmq6                 1/1     Running   0          21m
+argocd-server-854cd5596c-rrd4r                      1/1     Running   0          21m
+
 == kubectl get applications -n argocd ==
 NAME            SYNC STATUS   HEALTH STATUS
-microservices                 
+microservices   Synced        Healthy
+
 == kubectl get pods -n demo ==
+NAME                        READY   STATUS    RESTARTS        AGE
+backend-6d96f5f559-55r9j    2/2     Running   1 (3m13s ago)   4m8s
+backend-6d96f5f559-hmnd6    2/2     Running   1 (3m13s ago)   4m8s
+frontend-5f74c8c477-sgg7p   2/2     Running   1 (3m11s ago)   4m8s
+
+== GitOps test: backend.replicas 3 -> 2, push to cluster match = 147 seconds ==

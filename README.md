@@ -435,6 +435,7 @@ paste the link of the successful Actions run and the image tags from Packages
    `service-upstream: true` (Service annotation) and `preserve-host: false`
    (Ingress annotation), so the Istio sidecar matches the request to the
    frontend service and applies mTLS under STRICT mode.
+
 ## Week 4: GitOps with ArgoCD
 
 ### What I built
@@ -463,7 +464,7 @@ kubectl get applications -n argocd
 ```
 
 ### GitOps test
-I changed backend.replicas from 1 to 3 in helm/microservices/values.yaml and pushed. ArgoCD synced it automatically. Time from push to 3 ready backend pods: 853 seconds (ArgoCD checks Git about every 3 minutes by default).
+I changed backend.replicas from 3 to 2 in helm/microservices/values.yaml and pushed. ArgoCD synced it without any manual command. Time from push until the cluster had 2 ready backend pods: 147 seconds (ArgoCD polls Git about every 3 minutes by default).
 
 ### Test results
 See week4-outputs.txt for pod and application status.
