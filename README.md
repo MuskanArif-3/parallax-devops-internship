@@ -464,7 +464,7 @@ kubectl get applications -n argocd
 ```
 
 ### GitOps test
-I changed backend.replicas from 3 to 2 in helm/microservices/values.yaml and pushed. ArgoCD synced it without any manual command. Time from push until the cluster had 2 ready backend pods: 147 seconds (ArgoCD polls Git about every 3 minutes by default).
+I changed backend.replicas from 2 to 3 in helm/microservices/values.yaml and pushed. ArgoCD synced it without any manual command. Time from push until the cluster had 3 ready backend pods: 69 seconds (ArgoCD polls Git about every 3 minutes by default).
 
 ### Test results
 See week4-outputs.txt for pod and application status.
