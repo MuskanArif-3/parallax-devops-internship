@@ -1,0 +1,13 @@
+﻿== kubectl get pods -n argocd ==
+NAME                                                READY   STATUS            RESTARTS   AGE
+argocd-application-controller-0                     1/1     Running           0          9m57s
+argocd-applicationset-controller-84955b6657-fhz5v   1/1     Running           0          10m
+argocd-dex-server-867b98c584-kb6mz                  0/1     PodInitializing   0          10m
+argocd-notifications-controller-67868999-c8774      1/1     Running           0          10m
+argocd-redis-7b9f7b78dd-whsn6                       0/1     PodInitializing   0          10m
+argocd-repo-server-867cf7b956-7vmq6                 0/1     PodInitializing   0          10m
+argocd-server-854cd5596c-rrd4r                      1/1     Running           0          10m
+== kubectl get applications -n argocd ==
+NAME            SYNC STATUS   HEALTH STATUS
+microservices                 
+== kubectl get pods -n demo ==

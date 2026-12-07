@@ -1,4 +1,4 @@
-﻿# Parallax Labs DevOps Internship (Track B)
+# Parallax Labs DevOps Internship (Track B)
 
 This repo has my work for the 6-week DevOps internship.
 I use one repo for all weeks and update this README every week.
@@ -435,3 +435,35 @@ paste the link of the successful Actions run and the image tags from Packages
    `service-upstream: true` (Service annotation) and `preserve-host: false`
    (Ingress annotation), so the Istio sidecar matches the request to the
    frontend service and applies mTLS under STRICT mode.
+## Week 4: GitOps with ArgoCD
+
+### What I built
+- ArgoCD installed in the argocd namespace
+- An ArgoCD Application (argocd/application.yaml) that watches helm/microservices in this repo, with automated sync, prune and self-heal
+- Failure notifications through a Slack webhook (argocd/notifications.yaml, trigger on-sync-failed)
+
+### Architecture
+```mermaid
+flowchart LR
+    P[git push] --> CI[GitHub Actions: test + build]
+    CI --> R[ghcr.io image tagged with commit SHA]
+    P --> G[GitHub repo]
+    G -->|ArgoCD watches| A[ArgoCD]
+    A -->|sync| K[Kind cluster: demo namespace]
+    A -.->|sync failed| S[Slack]
+```
+
+### Steps to reproduce (PowerShell)
+```powershell
+kubectl create namespace argocd
+kubectl apply -n argocd --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+helm uninstall microservices -n demo
+kubectl apply -f argocd/application.yaml
+kubectl get applications -n argocd
+```
+
+### GitOps test
+I changed backend.replicas from 1 to 3 in helm/microservices/values.yaml and pushed. ArgoCD synced it automatically. Time from push to 3 ready backend pods: 853 seconds (ArgoCD checks Git about every 3 minutes by default).
+
+### Test results
+See week4-outputs.txt for pod and application status.
