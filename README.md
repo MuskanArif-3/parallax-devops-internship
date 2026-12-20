@@ -468,3 +468,6 @@ I changed backend.replicas from 2 to 3 in helm/microservices/values.yaml and pus
 
 ### Test results
 See week4-outputs.txt for pod and application status.
+## Week 5 - Observability
+Prometheus + Grafana + Alertmanager via Helm. See [week5-monitoring/README.md](week5-monitoring/README.md) and the [runbook](week5-monitoring/docs/RUNBOOK.md).
+

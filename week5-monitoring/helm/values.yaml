@@ -1,0 +1,50 @@
+# kube-prometheus-stack values (Kind cluster "devops")
+grafana:
+  adminPassword: admin123        # local demo only
+  defaultDashboardsTimezone: browser
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 400Mi
+alertmanager:
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      receiver: alert-logger
+      group_by: [alertname, namespace]
+      group_wait: 10s
+      group_interval: 30s
+      repeat_interval: 1h
+      routes:
+        - receiver: "null"
+          matchers: ['alertname=~"Watchdog|InfoInhibitor"']
+    receivers:
+      - name: "null"
+      - name: alert-logger
+        webhook_configs:
+          - url: http://alert-logger.monitoring.svc:8080/
+            send_resolved: true
+# Not useful on Kind - avoids "target down" noise
+nodeExporter:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeProxy:
+  enabled: false

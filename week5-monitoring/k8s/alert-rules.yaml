@@ -1,0 +1,47 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: app-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: app.rules
+      rules:
+        - alert: HighLatency
+          expr: histogram_quantile(0.95, sum(rate(istio_request_duration_milliseconds_bucket{reporter="source",destination_workload_namespace="default"}[1m])) by (le, destination_workload)) > 500
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High p95 latency on {{ $labels.destination_workload }}"
+            description: "p95 latency is {{ $value | printf \"%.0f\" }} ms (threshold 500 ms) for 1m."
+            runbook: "week5-monitoring/docs/RUNBOOK.md#highlatency"
+        - alert: HighErrorRate
+          expr: 100 * sum(rate(istio_requests_total{reporter="source",destination_workload_namespace="default",response_code=~"5.."}[1m])) by (destination_workload) / sum(rate(istio_requests_total{reporter="source",destination_workload_namespace="default"}[1m])) by (destination_workload) > 5
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "5xx error rate above 5% on {{ $labels.destination_workload }}"
+            description: "Error rate is {{ $value | printf \"%.1f\" }}% for 1m."
+            runbook: "week5-monitoring/docs/RUNBOOK.md#higherrorrate"
+        - alert: PodCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{namespace="default"}[10m]) > 2
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Pod {{ $labels.pod }} is crash looping"
+            description: "Container {{ $labels.container }} restarted {{ $value | printf \"%.0f\" }} times in 10m."
+            runbook: "week5-monitoring/docs/RUNBOOK.md#podcrashlooping"
+        - alert: PodNotReady
+          expr: kube_pod_status_ready{namespace="default",condition="true"} == 0
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{ $labels.pod }} not ready"
+            description: "Pod has been NotReady for over 2m."
+            runbook: "week5-monitoring/docs/RUNBOOK.md#podnotready"
