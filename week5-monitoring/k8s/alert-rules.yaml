@@ -10,7 +10,7 @@ spec:
     - name: app.rules
       rules:
         - alert: HighLatency
-          expr: histogram_quantile(0.95, sum(rate(istio_request_duration_milliseconds_bucket{reporter="source",destination_workload_namespace="default"}[1m])) by (le, destination_workload)) > 500
+          expr: histogram_quantile(0.95, sum(rate(istio_request_duration_milliseconds_bucket{reporter="source",destination_workload_namespace="demo"}[1m])) by (le, destination_workload)) > 500
           for: 1m
           labels:
             severity: warning
@@ -19,7 +19,7 @@ spec:
             description: "p95 latency is {{ $value | printf \"%.0f\" }} ms (threshold 500 ms) for 1m."
             runbook: "week5-monitoring/docs/RUNBOOK.md#highlatency"
         - alert: HighErrorRate
-          expr: 100 * sum(rate(istio_requests_total{reporter="source",destination_workload_namespace="default",response_code=~"5.."}[1m])) by (destination_workload) / sum(rate(istio_requests_total{reporter="source",destination_workload_namespace="default"}[1m])) by (destination_workload) > 5
+          expr: 100 * sum(rate(istio_requests_total{reporter="source",destination_workload_namespace="demo",response_code=~"5.."}[1m])) by (destination_workload) / sum(rate(istio_requests_total{reporter="source",destination_workload_namespace="demo"}[1m])) by (destination_workload) > 5
           for: 1m
           labels:
             severity: critical
@@ -28,7 +28,7 @@ spec:
             description: "Error rate is {{ $value | printf \"%.1f\" }}% for 1m."
             runbook: "week5-monitoring/docs/RUNBOOK.md#higherrorrate"
         - alert: PodCrashLooping
-          expr: increase(kube_pod_container_status_restarts_total{namespace="default"}[10m]) > 2
+          expr: increase(kube_pod_container_status_restarts_total{namespace="demo"}[10m]) > 2
           for: 1m
           labels:
             severity: critical
@@ -37,7 +37,7 @@ spec:
             description: "Container {{ $labels.container }} restarted {{ $value | printf \"%.0f\" }} times in 10m."
             runbook: "week5-monitoring/docs/RUNBOOK.md#podcrashlooping"
         - alert: PodNotReady
-          expr: kube_pod_status_ready{namespace="default",condition="true"} == 0
+          expr: kube_pod_status_ready{namespace="demo",condition="true"} == 0
           for: 2m
           labels:
             severity: warning

@@ -2,7 +2,7 @@
 # Usage: .\week5-monitoring\scripts\test-alerts.ps1 -Mode load|latency|errors|crash|ports|status|cleanup
 param(
   [ValidateSet("load","latency","errors","crash","ports","status","cleanup")][string]$Mode = "status",
-  [string]$Namespace = "default",
+  [string]$Namespace = "demo",
   [string]$Service = "frontend"
 )
 $Target = "http://$Service.$Namespace.svc.cluster.local"
