@@ -1,11 +1,12 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
 metadata:
   name: backend
   labels:
     app: backend
 spec:
   replicas: {{ .Values.backend.replicas }}
+  revisionHistoryLimit: 3
   selector:
     matchLabels:
       app: backend
@@ -13,12 +14,14 @@ spec:
     metadata:
       labels:
         app: backend
-        version: v1
     spec:
       containers:
         - name: backend
           image: {{ .Values.backend.image }}
           imagePullPolicy: IfNotPresent
+          env:
+            - name: FAIL_RATE
+              value: {{ .Values.backend.failRate | quote }}
           ports:
             - containerPort: {{ .Values.backend.port }}
           readinessProbe:
@@ -35,3 +38,23 @@ spec:
               memory: 64Mi
             limits:
               memory: 128Mi
+  strategy:
+    canary:
+      stableService: backend-stable
+      canaryService: backend-canary
+      trafficRouting:
+        istio:
+          virtualService:
+            name: backend
+            routes: [primary]
+      steps:
+        - setWeight: 20
+        - pause: {duration: 90s}
+        - analysis:
+            templates:
+              - templateName: backend-health
+        - setWeight: 50
+        - pause: {duration: 60s}
+        - analysis:
+            templates:
+              - templateName: backend-health

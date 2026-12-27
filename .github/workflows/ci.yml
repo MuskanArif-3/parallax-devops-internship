@@ -3,7 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+    paths: ["services/**", "requirements-dev.txt", ".github/workflows/ci.yml"]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
@@ -26,7 +28,7 @@ jobs:
 
   build:
     needs: test
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -50,3 +52,25 @@ jobs:
             ghcr.io/muskanarif-3/parallax-${{ matrix.service }}:${{ github.sha }}
             ghcr.io/muskanarif-3/parallax-${{ matrix.service }}:latest
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Write new image tags to the Helm values
+        run: |
+          for s in backend frontend; do
+            sed -i -E "s#image: .*[/-]$s:.*#image: ghcr.io/muskanarif-3/parallax-$s:${GITHUB_SHA}#" helm/microservices/values.yaml
+          done
+      - name: Commit for ArgoCD
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Deploy ${GITHUB_SHA} [skip ci]" || exit 0
+          git pull --rebase
+          git push

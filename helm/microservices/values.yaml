@@ -1,13 +1,17 @@
 backend:
-  image: microservices/backend:1.0.0
+  image: ghcr.io/muskanarif-3/parallax-backend:latest
   replicas: 3
   port: 8000
+  failRate: "0"
 
 frontend:
-  image: microservices/frontend:1.0.0
+  image: ghcr.io/muskanarif-3/parallax-frontend:latest
   replicas: 1
   port: 8080
   backendUrl: http://backend:8000
 
 mtls:
   strict: true
+
+loadgen:
+  enabled: true

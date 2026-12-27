@@ -20,3 +20,10 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: networking.istio.io
+      kind: VirtualService
+      name: backend
+      jsonPointers:
+        - /spec/http/0
