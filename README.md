@@ -79,3 +79,7 @@ Outputs are saved in `docs/evidence-*.txt`. Screenshots are in `docs/screenshots
 
 - [Monitoring and alerts](week5-monitoring/README.md) and [runbook](week5-monitoring/docs/RUNBOOK.md)
 - [Weeks 1-4 notes](docs/weekly-notes.md)
+
+## Status
+
+Verified: CI build and image tag update, ArgoCD sync (Synced/Healthy), backend rollout Healthy. Not yet verified on the live cluster: automated rollback and the Kong route after the Week 6 changes.

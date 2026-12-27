@@ -1,0 +1,14 @@
+﻿21:25:31 phase= step= canaryWeight=0
+21:25:55 phase=Healthy step=6 canaryWeight=0
+21:26:15 phase=Healthy step=6 canaryWeight=0
+21:26:42 phase=Healthy step=6 canaryWeight=0
+21:27:02 phase=Healthy step=6 canaryWeight=0
+NAME                          DESIRED   CURRENT   UP-TO-DATE   AVAILABLE   AGE
+rollout.argoproj.io/backend   3         3         3            3           73m
+
+NAME                            READY   STATUS    RESTARTS        AGE
+pod/backend-865b9c4445-gntfj    0/2     Unknown   3 (6m45s ago)   73m
+pod/backend-865b9c4445-zkxjr    0/2     Unknown   3 (6m45s ago)   73m
+pod/backend-865b9c4445-zrtjx    0/2     Unknown   1 (6m45s ago)   73m
+pod/frontend-5fdcc9cf9d-bh2q4   0/2     Unknown   1 (6m45s ago)   73m
+pod/loadgen-849db4db66-22z2s    2/2     Running   2 (6m45s ago)   73m
