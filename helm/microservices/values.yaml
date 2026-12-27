@@ -1,11 +1,11 @@
 backend:
-  image: ghcr.io/muskanarif-3/parallax-backend:latest
+  image: ghcr.io/muskanarif-3/parallax-backend:7ceda4e796caffe8dd2d34ca1e1d9b30e806b9df
   replicas: 3
   port: 8000
   failRate: "0"
 
 frontend:
-  image: ghcr.io/muskanarif-3/parallax-frontend:latest
+  image: ghcr.io/muskanarif-3/parallax-frontend:7ceda4e796caffe8dd2d34ca1e1d9b30e806b9df
   replicas: 1
   port: 8080
   backendUrl: http://backend:8000
